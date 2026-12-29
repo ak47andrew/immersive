@@ -6,7 +6,10 @@ mod traits;
 use raylib::prelude::*;
 
 use crate::{
-    liquid_puddle::LiquidPuddle, manager::GameobjectManager, player::Player, traits::LiquidType,
+    liquid_puddle::LiquidPuddle,
+    manager::GameobjectManager,
+    player::Player,
+    traits::{LiquidBareType, LiquidMix},
 };
 
 pub fn rec_from_vectors(pos: Vector2, size: Vector2) -> Rectangle {
@@ -26,7 +29,7 @@ fn main() {
 
     manager.add_gameobject(
         Box::new(LiquidPuddle::new(
-            LiquidType::Water,
+            LiquidMix::new().with(LiquidBareType::Water, 50.0),
             Vector2::new(-300.0, -300.0),
             50.0,
         )),
@@ -46,7 +49,7 @@ fn main() {
         manager.process_events(&mut rl);
         manager.cleanup();
 
-        camera.target = manager.get_object_by_type::<Player>().unwrap().pos;
+        camera.target = manager.get_object_by_type::<Player>().unwrap().position;
 
         let mut d = rl.begin_drawing(&thread);
 

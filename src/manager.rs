@@ -10,14 +10,14 @@ new_key_type! { pub struct ObjId; }
 pub struct GameobjectManager {
     gameobjects: SlotMap<ObjId, Option<Box<dyn Gameobject>>>,
     draw_order: SecondaryMap<ObjId, u32>,
-    evenets: VecDeque<(ObjId, Event)>,
+    events: VecDeque<(ObjId, Event)>,
 }
 
 impl GameobjectManager {
     pub fn new() -> Self {
         Self {
             gameobjects: SlotMap::default(),
-            evenets: VecDeque::new(),
+            events: VecDeque::new(),
             draw_order: SecondaryMap::default(),
         }
     }
@@ -28,7 +28,7 @@ impl GameobjectManager {
     }
 
     pub fn process_events(&mut self, rl: &mut RaylibHandle) {
-        while let Some((id, event)) = self.evenets.pop_front() {
+        while let Some((id, event)) = self.events.pop_front() {
             let Some(mut obj) = self.gameobjects.get_mut(id).and_then(Option::take) else {
                 continue;
             };
@@ -61,13 +61,7 @@ impl GameobjectManager {
 
     pub fn draw(&self, d: &mut RaylibDrawHandle) {
         let mut draw_order = self.draw_order.iter().collect::<Vec<_>>();
-        draw_order.sort_by(|(_, v1), (_, v2)| {
-            if v1 < v2 {
-                std::cmp::Ordering::Less
-            } else {
-                std::cmp::Ordering::Greater
-            }
-        });
+        draw_order.sort_by(|(_, v1), (_, v2)| v1.cmp(v2));
         for (k, _) in &draw_order {
             self.gameobjects[*k].as_deref().unwrap().draw(d);
         }
@@ -105,11 +99,11 @@ impl GameobjectManager {
 
     pub fn broadcast_all(&mut self, event: Event) {
         for ind in self.gameobjects.keys() {
-            self.evenets.push_back((ind, event));
+            self.events.push_back((ind, event.clone()));
         }
     }
 
     pub fn dispatch_event(&mut self, key: ObjId, event: Event) {
-        self.evenets.push_back((key, event));
+        self.events.push_back((key, event));
     }
 }

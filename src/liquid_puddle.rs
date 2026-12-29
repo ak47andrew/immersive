@@ -2,11 +2,11 @@ use raylib::prelude::*;
 
 use crate::{
     manager::GameobjectManager,
-    traits::{Collider, ColliderShape, Event, Gameobject, LiquidType},
+    traits::{Collider, ColliderShape, Event, Gameobject, LiquidMix},
 };
 
 pub struct LiquidPuddle {
-    liquid: LiquidType,
+    liquid: LiquidMix,
     position: Vector2,
     radius: f32,
     is_enabled: bool,
@@ -14,9 +14,9 @@ pub struct LiquidPuddle {
 }
 
 impl LiquidPuddle {
-    pub fn new(r#type: LiquidType, position: Vector2, radius: f32) -> Self {
+    pub fn new(liquid: LiquidMix, position: Vector2, radius: f32) -> Self {
         LiquidPuddle {
-            liquid: r#type,
+            liquid,
             position,
             radius,
             is_enabled: true,
@@ -33,6 +33,7 @@ impl Gameobject for LiquidPuddle {
             self.radius,
             Color::LIGHTSKYBLUE,
         );
+        self.collider.debug_wireframe(d);
     }
 
     fn event(&mut self, _: &mut RaylibHandle, event: Event, manager: &mut GameobjectManager) {
@@ -45,7 +46,7 @@ impl Gameobject for LiquidPuddle {
                     let obj = manager.get_object_by_key(key).unwrap();
                     if let Some(collider) = obj.get_collider() {
                         if self.collider.is_colliding(collider) {
-                            // Reborn [18/12/2026 1:22AM]: I decided to split this two so they're more readable IMO
+                            // Reborn [18/12/2026 1:22AM]: I decided to split this two ifs so they're more readable IMO
                             keys.push(key);
                         }
                     }
@@ -55,17 +56,17 @@ impl Gameobject for LiquidPuddle {
                     manager.dispatch_event(
                         key,
                         Event::Liquid {
-                            r#type: self.liquid,
-                            amount: 100.0 * dt, // Reborn [18/12/2026 1:48AM]: Maybe change 100.0 to something else in the future? Like, the depth of the puddle or whatever?
+                            liquid: self.liquid.clone() * dt,
+                            max_amount: Some(150.0),
                         },
                     );
                 }
             }
-            Event::Liquid {
-                r#type: _,
-                amount: _,
-            } => {
-                // Reborn [18/12/2026 2:09AM]: TODO: mixing liquids or something, but it needs more thought and... well, everything else
+            Event::Liquid { liquid, max_amount } => {
+                self.liquid += liquid;
+                if let Some(amount) = max_amount {
+                    self.liquid.limit(amount);
+                }
             }
         }
     }
